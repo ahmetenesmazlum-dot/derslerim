@@ -807,7 +807,7 @@ function renderSummary() {
   }
 }
 
-/* ---------- SİL (ÖDEME GERİ ALMA MANTIĞI EKLENDİ) ---------- */
+/* ---------- SİL (ÖDEME GERİ ALMA MANTIĞI VE ANLIK YENİLEME) ---------- */
 function askDelete(type, id) {
   pendingDelete = { type, id };
   const titleEl = document.getElementById('del-title');
@@ -835,15 +835,17 @@ function closeModal() {
 function confirmDelete() {
   if (!pendingDelete) return;
   
-  if (pendingDelete.type === 'lesson') {
+  // İşlem türünü hafızaya al ki closeModal() pendingDelete'i silse bile bilelim
+  const type = pendingDelete.type; 
+  
+  if (type === 'lesson') {
     state.lessons = state.lessons.filter(l => l.id !== pendingDelete.id);
-  } else if (pendingDelete.type === 'payment') {
+  } else if (type === 'payment') {
     const paymentToRemove = state.payments.find(p => p.id === pendingDelete.id);
     if (paymentToRemove) {
-      // Ödeme silindiğinde kapanan dersleri LIFO (sondan başa) mantığıyla geri al
       const paidLessons = state.lessons
         .filter(l => l.sid === paymentToRemove.sid && l.paid)
-        .sort((a,b) => b.date.localeCompare(a.date)); // Yeniden eskiye
+        .sort((a,b) => b.date.localeCompare(a.date)); 
       
       let reversedAmount = 0;
       for (let i = 0; i < paidLessons.length; i++) {
@@ -857,7 +859,7 @@ function confirmDelete() {
       }
       state.payments = state.payments.filter(p => p.id !== pendingDelete.id);
     }
-  } else if (pendingDelete.type === 'student') {
+  } else if (type === 'student') {
     state.students = state.students.filter(s => s.id !== pendingDelete.id);
     state.lessons = state.lessons.filter(l => l.sid !== pendingDelete.id);
     state.payments = state.payments.filter(p => p.sid !== pendingDelete.id);
@@ -866,7 +868,8 @@ function confirmDelete() {
   save();
   closeModal();
 
-  if (pendingDelete.type === 'student') {
+  // Ekranı anında güncelle
+  if (type === 'student') {
     goHome(); 
   } else {
     renderStudent(cur);
